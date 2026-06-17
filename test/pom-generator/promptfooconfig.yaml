@@ -12,6 +12,22 @@ prompts:
 defaultTest:
   options:
     provider: "anthropic:messages:claude-haiku-4-5-20251001"
+  assert:
+    - type: javascript
+      metric: "xml-estrutura-valida"
+      value: |
+        const checks = {
+          'declaracao-xml':  output.trim().startsWith('<?xml'),
+          'elemento-project': output.includes('<project') && output.includes('</project>'),
+          'modelVersion':     output.includes('<modelVersion>4.0.0</modelVersion>'),
+          'groupId':          output.includes('<groupId>') && output.includes('</groupId>'),
+          'artifactId':       output.includes('<artifactId>') && output.includes('</artifactId>'),
+          'version':          output.includes('<version>') && output.includes('</version>'),
+          'dependencies':     output.includes('<dependencies>') && output.includes('</dependencies>'),
+        };
+        const failed = Object.entries(checks).filter(([, v]) => !v).map(([k]) => k);
+        if (failed.length > 0) throw new Error('Faltando: ' + failed.join(', '));
+        return true;
 
 tests:
   - description: "Spring Boot Web com Lombok"
