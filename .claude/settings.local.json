@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Skill(run)",
+      "Bash(/Users/arthur/claude/pom-generator-agent/.venv/bin/python3 *)",
+      "Bash(sudo chown *)",
+      "Bash(make test *)",
+      "Bash(/Users/arthur/claude/pom-generator-agent/.venv/bin/pip show *)"
+    ]
+  }
+}

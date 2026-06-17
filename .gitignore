@@ -4,4 +4,3 @@ __pycache__/
 *.pyc
 pom.xml
 output/
-.claude/
