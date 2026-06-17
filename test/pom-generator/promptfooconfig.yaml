@@ -13,21 +13,23 @@ defaultTest:
   options:
     provider: "anthropic:messages:claude-haiku-4-5-20251001"
   assert:
-    - type: javascript
+    - type: python
       metric: "xml-estrutura-valida"
       value: |
-        const checks = {
-          'declaracao-xml':  output.trim().startsWith('<?xml'),
-          'elemento-project': output.includes('<project') && output.includes('</project>'),
-          'modelVersion':     output.includes('<modelVersion>4.0.0</modelVersion>'),
-          'groupId':          output.includes('<groupId>') && output.includes('</groupId>'),
-          'artifactId':       output.includes('<artifactId>') && output.includes('</artifactId>'),
-          'version':          output.includes('<version>') && output.includes('</version>'),
-          'dependencies':     output.includes('<dependencies>') && output.includes('</dependencies>'),
-        };
-        const failed = Object.entries(checks).filter(([, v]) => !v).map(([k]) => k);
-        if (failed.length > 0) throw new Error('Faltando: ' + failed.join(', '));
-        return true;
+        import xml.etree.ElementTree as ET
+        try:
+            root = ET.fromstring(output.strip())
+        except ET.ParseError as e:
+            return {'pass': False, 'score': 0, 'reason': f'XML mal-formado: {e}'}
+        tag = root.tag.split('}')[-1]
+        if tag != 'project':
+            return {'pass': False, 'score': 0, 'reason': f'Elemento raiz inesperado: {tag}'}
+        prefix = root.tag[:-len('project')]
+        missing = [e for e in ['groupId', 'artifactId', 'version', 'dependencies']
+                   if root.find(f'{prefix}{e}') is None]
+        if missing:
+            return {'pass': False, 'score': 0.5, 'reason': f'Elementos ausentes: {missing}'}
+        return {'pass': True, 'score': 1.0, 'reason': 'XML valido com estrutura POM correta'}
 
 tests:
   - description: "Spring Boot Web com Lombok"
