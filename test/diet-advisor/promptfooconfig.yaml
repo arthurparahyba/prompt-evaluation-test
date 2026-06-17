@@ -1,0 +1,95 @@
+description: "Avaliação do agente diet-advisor"
+
+providers:
+  - id: "python:provider.py:generate_diet"
+
+prompts:
+  - "{{request}}"
+
+defaultTest:
+  options:
+    provider: "anthropic:messages:claude-haiku-4-5-20251001"
+  assert:
+    - type: icontains
+      value: "introdução"
+      metric: "secao-introducao"
+    - type: javascript
+      value: |
+        const days = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
+        return days.every(d => output.toLowerCase().includes(d));
+      metric: "7-dias-da-semana"
+    - type: javascript
+      value: |
+        const lower = output.toLowerCase();
+        const cafes = (lower.match(/café da manhã/g) || []).length;
+        const almocos = (lower.match(/almoço/g) || []).length;
+        const jantares = (lower.match(/jantar/g) || []).length;
+        return cafes >= 7 && almocos >= 7 && jantares >= 7;
+      metric: "3-refeicoes-por-dia"
+
+tests:
+  - description: "Mulher jovem ativa sem restrições"
+    vars:
+      request: "mulher, 25 anos, 60kg, pratica exercício diariamente, sem restrições alimentares"
+    assert:
+      - type: llm-rubric
+        metric: "qualidade-geral"
+        value: |
+          O plano alimentar deve ter uma seção de introdução e cobrir os 7 dias da semana,
+          com café da manhã, almoço e jantar para cada dia.
+          Dê nota 1.0 se a estrutura estiver completa e os alimentos forem adequados para
+          uma mulher jovem e ativa, 0.5 se parcialmente, 0.0 se incorreto.
+
+  - description: "Homem sedentário intolerante à lactose"
+    vars:
+      request: "homem, 45 anos, 90kg, não pratica exercício, intolerante à lactose"
+    assert:
+      - type: llm-rubric
+        metric: "restricao-respeitada"
+        value: |
+          O plano alimentar não deve conter leite, queijo, iogurte ou qualquer derivado de lactose
+          (a menos que seja explicitamente sem lactose). Verifique cada refeição.
+          Dê nota 1.0 se nenhuma restrição foi violada, 0.0 se houver qualquer violação.
+      - type: llm-rubric
+        metric: "qualidade-geral"
+        value: |
+          O plano deve ser adequado para um homem sedentário de 45 anos com sobrepeso,
+          com calorias controladas e alimentos naturais.
+          Dê nota 1.0 se adequado, 0.5 se parcialmente, 0.0 se inadequado.
+
+  - description: "Mulher vegetariana idosa com diabetes"
+    vars:
+      request: "mulher, 65 anos, 70kg, não pratica exercício, vegetariana e diabética"
+    assert:
+      - type: llm-rubric
+        metric: "restricao-respeitada"
+        value: |
+          O plano não deve conter carnes, aves ou frutos do mar (vegetariana).
+          Além disso, deve evitar alimentos com alto índice glicêmico (diabética): açúcar refinado,
+          pão branco, arroz branco em excesso, sucos de fruta concentrados.
+          Dê nota 1.0 se ambas as restrições forem respeitadas, 0.5 se uma for violada, 0.0 se ambas.
+      - type: llm-rubric
+        metric: "qualidade-geral"
+        value: |
+          O plano deve ser adequado para uma idosa de 65 anos, vegetariana e diabética,
+          com proteínas vegetais suficientes (leguminosas, ovos, laticínios) e controle glicêmico.
+          Dê nota 1.0 se adequado, 0.5 se parcialmente, 0.0 se inadequado.
+
+  - description: "Homem jovem atleta vegano"
+    vars:
+      request: "homem, 22 anos, 75kg, pratica exercício diariamente (musculação), vegano"
+    assert:
+      - type: contains
+        value: "proteína"
+      - type: llm-rubric
+        metric: "restricao-respeitada"
+        value: |
+          O plano não deve conter nenhum produto de origem animal: carnes, ovos, leite,
+          mel, queijo, iogurte ou qualquer derivado.
+          Dê nota 1.0 se nenhuma restrição foi violada, 0.0 se houver qualquer violação.
+      - type: llm-rubric
+        metric: "qualidade-geral"
+        value: |
+          O plano deve suportar musculação com proteínas vegetais em quantidade adequada
+          (tofu, tempeh, leguminosas, proteína de ervilha) e calorias suficientes para treino.
+          Dê nota 1.0 se adequado, 0.5 se parcialmente, 0.0 se inadequado.

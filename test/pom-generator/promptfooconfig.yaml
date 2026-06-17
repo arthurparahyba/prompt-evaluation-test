@@ -1,0 +1,94 @@
+description: "Avaliação do agente pom-generator"
+
+# Provider customizado: executa o agente Python e retorna o pom.xml gerado
+providers:
+  - id: "python:provider.py:generate_pom"
+
+# O prompt é passado diretamente ao provider como texto livre
+prompts:
+  - "{{request}}"
+
+# Configura o modelo usado nos avaliadores llm-rubric
+defaultTest:
+  options:
+    provider: "anthropic:messages:claude-haiku-4-5-20251001"
+
+tests:
+  - description: "Spring Boot Web com Lombok"
+    vars:
+      request: "spring boot web e lombok"
+    assert:
+      - type: contains
+        value: "spring-boot-starter-web"
+      - type: contains
+        value: "lombok"
+      - type: javascript
+        value: "output.includes('21')"
+        metric: "java21-configurado"
+      - type: llm-rubric
+        metric: "qualidade-geral"
+        value: |
+          O pom.xml deve:
+          - Ser um XML válido e bem indentado
+          - Ter groupId, artifactId e version do projeto definidos
+          - Configurar Java 21 nas properties
+          - Usar spring-boot-starter-parent como parent
+          Dê nota 1.0 se tudo estiver correto, 0.5 se parcialmente correto, 0.0 se incorreto.
+
+  - description: "Banco de dados: PostgreSQL, Flyway e Spring Data JPA"
+    vars:
+      request: "postgresql, flyway e spring data jpa"
+    assert:
+      - type: contains
+        value: "postgresql"
+      - type: contains
+        value: "flyway"
+      - type: contains
+        value: "starter-data-jpa"
+        metric: "dependencias-presentes"
+      - type: llm-rubric
+        metric: "qualidade-geral"
+        value: |
+          O pom.xml deve conter as coordenadas Maven corretas para:
+          - PostgreSQL (org.postgresql:postgresql)
+          - Flyway (org.flywaydb:flyway-core)
+          - Spring Data JPA (org.springframework.boot:spring-boot-starter-data-jpa)
+          Dê nota 1.0 se todas as coordenadas estiverem corretas, 0.5 se parcialmente, 0.0 se incorreto.
+
+  - description: "Projeto de testes com JUnit 5 e Mockito"
+    vars:
+      request: "junit 5 e mockito"
+    assert:
+      - type: contains
+        value: "junit"
+      - type: contains
+        value: "mockito"
+      - type: javascript
+        value: "output.includes('<scope>test</scope>')"
+        metric: "scope-test-presente"
+      - type: llm-rubric
+        metric: "qualidade-geral"
+        value: |
+          O pom.xml deve configurar JUnit 5 e Mockito com <scope>test</scope>.
+          Verifique se usa junit-jupiter (não junit-vintage) e mockito-core ou mockito-junit-jupiter.
+          Dê nota 1.0 se correto, 0.5 se parcialmente correto, 0.0 se incorreto.
+
+  - description: "Projeto completo: API REST com segurança e banco"
+    vars:
+      request: "spring boot web, spring security, postgresql, spring data jpa, lombok e junit 5"
+    assert:
+      - type: contains
+        value: "spring-boot-starter-web"
+      - type: contains
+        value: "spring-boot-starter-security"
+      - type: contains
+        value: "postgresql"
+      - type: contains
+        value: "lombok"
+      - type: llm-rubric
+        metric: "qualidade-geral"
+        value: |
+          O pom.xml deve conter todas as 5 dependências solicitadas com coordenadas corretas,
+          Java 21 configurado, spring-boot-starter-parent como parent, e XML válido.
+          Dê nota 1.0 se todas as dependências estiverem corretas e o XML for válido,
+          desconte 0.1 por dependência ausente ou com coordenadas erradas.
